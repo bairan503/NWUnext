@@ -1,0 +1,18 @@
+[package]
+name = "nwu-host"
+version.workspace = true
+edition.workspace = true
+description = "Native Windows host (WebView2) for the Rust core and Flutter/prism_ui frontend"
+
+[[bin]]
+name = "nwu-host"
+path = "src/main.rs"
+
+[dependencies]
+nwu-core = { path = "../nwu-core" }
+serde_json = "1"
+tiny_http = "0.12"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
+wry = "0.58"
+tao = "0.38"
+urlencoding = "2"
