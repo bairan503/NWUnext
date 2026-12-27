@@ -1737,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "nwu-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nwu-core",
  "serde",
@@ -1747,7 +1747,7 @@ dependencies = [
 
 [[package]]
 name = "nwu-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -1767,7 +1767,7 @@ dependencies = [
 
 [[package]]
 name = "nwu-host"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nwu-core",
  "serde_json",

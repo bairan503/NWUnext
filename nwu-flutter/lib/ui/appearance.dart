@@ -58,7 +58,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  String message = '当前版本 0.2.0';
+  String message = '当前版本 0.2.1';
   bool checking = false;
   Future<void> check() async {
     setState(() {

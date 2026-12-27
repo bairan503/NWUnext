@@ -198,14 +198,35 @@ pub const REPO: &str = match option_env!("NWU_REPOSITORY") {
     None => "bairan503/NWUnext",
 };
 pub async fn update() -> Result<Value> {
-    let resp = reqwest::Client::new()
+    let http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent("NWUnext")
+        .timeout(std::time::Duration::from_secs(9))
+        .build()?;
+    let root = format!("https://github.com/{REPO}/releases");
+    if let Ok(response) = http.get(format!("{root}/latest")).send().await {
+        if response.status().is_redirection() {
+            if let Some(tag) = response
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|h| h.to_str().ok())
+                .and_then(|s| s.strip_prefix(&format!("{root}/tag/")))
+            {
+                return Ok(json!({"tag":tag,"current":env!("CARGO_PKG_VERSION")}));
+            }
+        }
+    }
+    let resp = http
         .get(format!(
             "https://api.github.com/repos/{REPO}/releases/latest"
         ))
-        .header("User-Agent", "NWUnext")
-        .timeout(std::time::Duration::from_secs(10))
         .send()
         .await?;
+    if matches!(resp.status().as_u16(), 403 | 429) {
+        return Err(CoreError::Other(
+            "GitHub 暂时限制了查询，请稍后重试或打开发布页".into(),
+        ));
+    }
     if resp.status().as_u16() == 404 {
         return Err(CoreError::Other("尚未找到公开的稳定版本".into()));
     }
