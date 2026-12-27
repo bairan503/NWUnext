@@ -1,0 +1,14 @@
+**/target/
+**/build/
+**/.dart_tool/
+**/.idea/
+*.WebView2/
+*.action
+*.dat
+*.log
+.env*
+flows*
+*.pcap*
+*.mitm
+*.exe
+*.dll
