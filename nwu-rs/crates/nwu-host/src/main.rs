@@ -18,6 +18,7 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 type Cookies = Vec<(String, String, String)>;
 enum Command {
+    Window(String),
     CloseForm,
     Form(&'static str, Cookies, tokio::sync::oneshot::Sender<bool>),
 }
@@ -291,13 +292,22 @@ fn main() {
     let mut form = None;
     let window = WindowBuilder::new()
         .with_title("智慧西法大")
+        .with_decorations(false)
         .with_window_icon(tao::window::Icon::from_rgba(include_bytes!("crest.rgba").to_vec(),48,48).ok())
         .with_inner_size(LogicalSize::new(1320.0, 860.0))
         .with_min_inner_size(LogicalSize::new(900.0, 620.0))
         .build(&event_loop)
         .expect("create native window");
+    let controls=event_loop.create_proxy();
+    let allowed=url.clone();
     let webview = wry::WebViewBuilder::new()
         .with_url(&url)
+        .with_navigation_handler(move |target|target.starts_with(&allowed))
+        .with_ipc_handler(move |request|{
+            if request.uri().authority().map(|a|a.as_str())==Some(&url[7..url.len()-1]) && request.body().len()<=8 {
+                let _=controls.send_event(Command::Window(request.into_body()));
+            }
+        })
         .with_devtools(cfg!(debug_assertions))
         .build(&window);
     if let Err(err) = webview {
@@ -309,6 +319,27 @@ fn main() {
     event_loop.run(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
+            Event::UserEvent(Command::Window(action)) => {
+                use tao::window::ResizeDirection::*;
+                match action.as_str(){
+                    "minimize"=>window.set_minimized(true),
+                    "maximize"=>window.set_maximized(!window.is_maximized()),
+                    "close"=>*control_flow=ControlFlow::Exit,
+                    "drag"=>{let _=window.drag_window();},
+                    edge if !window.is_maximized()=>{
+                        let direction = match edge {
+                            "n"=>North,"ne"=>NorthEast,"e"=>East,"se"=>SouthEast,
+                            "s"=>South,"sw"=>SouthWest,"w"=>West,"nw"=>NorthWest,
+                            _=>return
+                        };
+                        let _=window.drag_resize_window(direction);
+                    }
+                    _=>{}
+                }
+            }
+            Event::WindowEvent { window_id,event:WindowEvent::Resized(_),.. } if window_id==window.id()=>{
+                let _=_webview.evaluate_script(&format!("window.nwuMaxChanged?.({})",window.is_maximized()));
+            }
             Event::UserEvent(Command::CloseForm) => form = None,
             Event::UserEvent(Command::Form(route, cookies, tx)) => {
                 drop(form.take());

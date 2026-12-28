@@ -179,7 +179,7 @@ impl NwuClient {
 pub fn preferences(p: Option<&Value>) -> Result<Value> {
     let path = crate::credentials::store_path().with_file_name("appearance.json");
     if let Some(v) = p {
-        let data = json!({"accent":v["accent"].as_u64().unwrap_or(0).min(5),"mode":v["mode"].as_u64().unwrap_or(0).min(2),"wall":v["wall"].as_u64().unwrap_or(0).min(4)});
+        let data = json!({"accent":v["accent"].as_u64().unwrap_or(0).min(5),"mode":v["mode"].as_u64().unwrap_or(0).min(2),"wall":v["wall"].as_u64().unwrap_or(0).min(10)});
         let tmp = path.with_extension(format!("{}.tmp", rand::random::<u64>()));
         std::fs::create_dir_all(path.parent().unwrap())
             .and_then(|_| std::fs::write(&tmp, data.to_string()))

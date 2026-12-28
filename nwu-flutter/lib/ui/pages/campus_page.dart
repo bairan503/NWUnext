@@ -5,32 +5,36 @@ import '../../api/nwu_api.dart';
 import '../../models.dart';
 import '../widgets.dart';
 
-typedef Service = (String, String, IconData, String);
-const services = <Service>[
-  ('grades', '我的成绩', Icons.bar_chart_rounded, '学业'),
-  ('alerts', '我的预警', Icons.notifications_none_rounded, '学业'),
-  ('thesis', '毕业论文', Icons.article_outlined, '学业'),
-  ('pre', '预选结果查询', Icons.playlist_add_check_rounded, '学业'),
-  ('replace', '课程替代申请', Icons.swap_horiz_rounded, '办理'),
-  ('makeup', '补考报名', Icons.edit_calendar_outlined, '办理'),
-  ('delay', '缓考申请', Icons.more_time_rounded, '办理'),
-  ('retake', '重修报名', Icons.history_rounded, '办理'),
-  ('credits', '学生学分认定', Icons.verified_outlined, '办理'),
-  ('rooms', '教室借用', Icons.meeting_room_outlined, '校园'),
-  ('confirm', '教师补课确认', Icons.event_available_outlined, '校园'),
-  ('calendar', '查看校历', Icons.calendar_month_outlined, '校园'),
-  ('courses', '全校开课查询', Icons.manage_search_rounded, '校园'),
-];
+import '../catalog.dart';
 
 class CampusPage extends StatefulWidget {
-  const CampusPage({super.key, required this.onExpired});
+  const CampusPage({
+    super.key,
+    required this.onExpired,
+    required this.service,
+    required this.back,
+  });
+  final Service service;
+  final VoidCallback back;
   final VoidCallback onExpired;
   @override
   State<CampusPage> createState() => _CampusPageState();
 }
 
 class _CampusPageState extends State<CampusPage> {
-  Service? active;
+  Service get active => widget.service;
+  @override
+  void didUpdateWidget(CampusPage old) {
+    super.didUpdateWidget(old);
+    fetch();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fetch();
+  }
+
   List<Semester> terms = [];
   int? term;
   int generation = 0, page = 1, total = 0;
@@ -46,7 +50,7 @@ class _CampusPageState extends State<CampusPage> {
     'courses',
     'calendar',
     'confirm',
-  }.contains(active?.$1);
+  }.contains(active.$1);
   @override
   void dispose() {
     for (final f in fields) {
@@ -57,7 +61,7 @@ class _CampusPageState extends State<CampusPage> {
 
   Future<void> fetch({int at = 1, bool refresh = false}) async {
     final token = ++generation;
-    final key = active!.$1;
+    final key = active.$1;
     setState(() {
       busy = true;
       error = '';
@@ -121,7 +125,7 @@ class _CampusPageState extends State<CampusPage> {
 
   Future<void> open() async {
     try {
-      await api.invoke('openForm', {'key': active!.$1});
+      await api.invoke('openForm', {'key': active.$1});
       cache.clear();
     } catch (e) {
       if (mounted) setState(() => error = '$e');
@@ -132,87 +136,6 @@ class _CampusPageState extends State<CampusPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final s = active;
-    if (s == null) {
-      return ListView(
-        children: [
-          const PageHeader(title: '教务服务', subtitle: '成绩、考试与校园事务'),
-          for (final group in ['学业', '办理', '校园']) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                group,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            LayoutBuilder(
-              builder: (context, c) {
-                final count = c.maxWidth > 1000
-                    ? 4
-                    : c.maxWidth > 720
-                    ? 3
-                    : 2;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final item in services.where((e) => e.$4 == group))
-                      SizedBox(
-                        width: (c.maxWidth - 12 * (count - 1)) / count,
-                        height: 82,
-                        child: GlassPanel(
-                          padding: EdgeInsets.zero,
-                          radius: 18,
-                          child: TextButton(
-                            onPressed: () {
-                              active = item;
-                              fetch();
-                            },
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 6),
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: scheme.primary.withValues(
-                                      alpha: .11,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(item.$3, color: scheme.primary),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    item.$2,
-                                    style: TextStyle(
-                                      color: scheme.onSurface,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: scheme.onSurfaceVariant,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 26),
-          ],
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,7 +149,7 @@ class _CampusPageState extends State<CampusPage> {
             TextButton(
               onPressed: () {
                 generation++;
-                setState(() => active = null);
+                widget.back();
               },
               child: const Text('返回'),
             ),
@@ -247,17 +170,13 @@ class _CampusPageState extends State<CampusPage> {
                 },
                 busy: busy,
               ),
-            FilledButton.icon(
-              onPressed: open,
-              icon: const Icon(Icons.open_in_new_rounded, size: 17),
-              label: Text(
-                s.$4 == '办理' || ['rooms', 'confirm', 'thesis'].contains(s.$1)
-                    ? '进入教务系统办理'
-                    : '查看原页',
+            if (formKeys.contains(s.$1))
+              FilledButton.icon(
+                onPressed: open,
+                icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                label: const Text('进入教务系统办理'),
               ),
-            ),
-            if (s.$4 == '办理' || ['rooms', 'confirm', 'thesis'].contains(s.$1))
-              const Text('在学校窗口提交，返回后刷新记录。'),
+            if (formKeys.contains(s.$1)) const Text('在学校窗口提交，返回后刷新记录。'),
           ],
         ),
         if (s.$1 == 'courses')

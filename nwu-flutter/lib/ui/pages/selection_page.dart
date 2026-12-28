@@ -227,8 +227,7 @@ class _SelectionPageState extends State<SelectionPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: SoftCard(
-              padding: const EdgeInsets.all(26),
+            child: SoftCard(color:Theme.of(context).colorScheme.surface, padding: const EdgeInsets.all(26),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,13 +469,11 @@ class _SelectionPageState extends State<SelectionPage> {
                   _WatchPanel(watch: watch, disabled: _operating != null || _dataLoading, start: _startWatch),
                   const SizedBox(height: 16),
                 ] else if (!_pre) ...[
-                  const SoftCard(child: Text('当前批次未提供可核实的正选标识或人数数据，蹲课暂时不可用。')),
+                  SoftCard(color:scheme.errorContainer,child: const Text('当前批次未提供可核实的正选标识或人数数据，蹲课暂时不可用。')),
                   const SizedBox(height: 16),
                 ],
                 // Credits
-                GlassPanel(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-                  radius: 28,
+                Padding(padding:const EdgeInsets.fromLTRB(18,12,18,12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1024,7 +1021,7 @@ class _SelectedRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+          
         ),
         child: Row(
           children: [

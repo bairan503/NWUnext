@@ -7,6 +7,7 @@ import 'package:prism_ui/prism_ui.dart';
 import '../api/nwu_api.dart';
 import '../models.dart';
 import 'widgets.dart';
+import 'appearance.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({
@@ -90,7 +91,6 @@ class _LoginPageState extends State<LoginPage> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const AppBackground(),
         SafeArea(
           child: Padding(
             padding: EdgeInsets.all(wide ? 18 : 0),
@@ -263,7 +263,7 @@ class _CampusCoverState extends State<_CampusCover> {
     super.initState();
     timer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted && !MediaQuery.disableAnimationsOf(context)) {
-        setState(() => photo = photo % 4 + 1);
+        setState(() => photo = photo % (wallpapers.length - 1) + 1);
       }
     });
   }
@@ -327,13 +327,13 @@ class _CampusCoverState extends State<_CampusCover> {
             bottom: 28,
             child: Row(
               children: [
-                for (int i = 1; i <= 4; i++)
+                for (int i = 1; i < wallpapers.length; i++)
                   GestureDetector(
                     onTap: () => setState(() => photo = i),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         vertical: 12,
-                        horizontal: 4,
+                        horizontal: 2,
                       ),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),

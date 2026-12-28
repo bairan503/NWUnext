@@ -26,7 +26,7 @@ class AppBackground extends StatelessWidget {
                 : DecorationImage(
                     image: AssetImage('assets/campus/${appearance.wall}.jpg'),
                     fit: BoxFit.cover,
-                    opacity: dark ? .28 : .32,
+                    opacity: dark ? .33 : .29,
                   ),
             gradient: RadialGradient(
               center: const Alignment(0.8, -0.95),
@@ -71,31 +71,30 @@ class GlassPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return SizedBox(
       width: width,
       height: height,
-      padding: padding,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xE626334A), Color(0xD91A2335)]
-              : const [Color(0xF7FFFFFF), Color(0xCCDDEAFF)],
+      child: LiquidGlass(
+        style: LiquidGlassStyle(
+          tint: dark ? const Color(0x95152135) : const Color(0x99ffffff),
+          blur: 16,
+          refraction: 18,
+          bevel: 12,
+          rim: .32,
+          hairline: 0,
+          saturation: 1.22,
         ),
-        border: Border.all(
-          color: const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.13 : 0.9),
-        ),
+        steadyFrost: true,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
+        shadows: [
           BoxShadow(
-            color: scheme.shadow.withValues(alpha: dark ? 0.19 : 0.07),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: scheme.shadow.withValues(alpha: dark ? .15 : .06),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
+        child: Padding(padding: padding, child: child),
       ),
-      child: child,
     );
   }
 }
@@ -118,7 +117,7 @@ class BrandMark extends StatelessWidget {
   }
 }
 
-/// Opaque, low-contrast cards for dense or scrollable data.
+/// Only explicit alerts and floating menus need a separate background.
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -135,15 +134,13 @@ class SoftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (color == null) return Padding(padding: padding, child: child);
     return Surface(
-      color:
-          color ?? (dark ? const Color(0xFF1B2536) : const Color(0xFFFCFDFF)),
+      color: color!,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+        side: BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),

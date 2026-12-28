@@ -5,6 +5,7 @@ import 'package:prism_ui/prism_ui.dart';
 import 'api/nwu_api.dart';
 import 'models.dart';
 import 'ui/appearance.dart';
+import 'ui/desktop_frame.dart';
 import 'ui/login_page.dart';
 import 'ui/nwu_localizations.dart';
 import 'ui/shell_page.dart';
@@ -166,7 +167,6 @@ class _NwuAppState extends State<NwuApp> {
       home = Stack(
         fit: StackFit.expand,
         children: [
-          const AppBackground(),
           Center(
             child: GlassPanel(
               padding: const EdgeInsets.all(30),
@@ -223,11 +223,11 @@ class _NwuAppState extends State<NwuApp> {
               style: AppTextStyle.subheadline
                   .of(context)
                   .copyWith(decoration: TextDecoration.none),
-              child: child ?? const SizedBox.shrink(),
+              child: DesktopFrame(child: child ?? const SizedBox.shrink()),
             ),
           );
         },
-        home: home,
+        home: FrameContent(child: home),
       ),
     );
   }

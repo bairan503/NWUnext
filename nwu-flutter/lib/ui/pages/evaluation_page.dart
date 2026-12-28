@@ -316,8 +316,7 @@ class _EvaluationPageState extends State<EvaluationPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: SoftCard(
-              padding: const EdgeInsets.all(26),
+            child: SoftCard(color:Theme.of(context).colorScheme.surface, padding: const EdgeInsets.all(26),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import 'pages/home_page.dart';
 import 'pages/plan_page.dart';
 import 'pages/selection_page.dart';
 import 'widgets.dart';
+import 'catalog.dart';
 import 'pages/campus_page.dart';
 import 'appearance.dart';
 
@@ -34,15 +35,19 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
-  static const _destinations = [
-    (Icons.space_dashboard_outlined, '首页'),
-    (Icons.calendar_today_outlined, '课程表'),
-    (Icons.rule_folder_outlined, '培养计划'),
-    (Icons.fact_check_outlined, '教学评教'),
-    (Icons.menu_book_outlined, '选课'),
-    (Icons.grid_view_rounded, '教务服务'),
-    (Icons.settings_outlined, '程序设置'),
-  ];
+  static final selection = catalog.indexWhere((e) => e.$1 == 'selection');
+  static final campusSlot = catalog.indexWhere((e) => e.$1 == 'pre');
+  static final settings = catalog.length - 1;
+  static bool isCampus(int index) => !const {
+    'home',
+    'table',
+    'selection',
+    'plan',
+    'evaluation',
+    'profile',
+    'settings',
+  }.contains(catalog[index].$1);
+  int get slot => isCampus(_index) ? campusSlot : _index;
 
   int _index = 0;
   bool _watching = false;
@@ -60,26 +65,32 @@ class _ShellPageState extends State<ShellPage> {
     widget.onLogout(notice: '登录已过期，请重新登录');
   }
 
-  Widget _buildPage(int index) => switch (index) {
-    0 => HomePage(
+  Widget _buildPage(int index) => switch (catalog[index].$1) {
+    'home' || 'profile' => HomePage(
       onSessionExpired: _onSessionExpired,
       onProfile: widget.onProfile,
+      onSelect: _select,
+      details: index != 0,
     ),
-    1 => CourseTablePage(onSessionExpired: _onSessionExpired),
-    2 => PlanPage(onSessionExpired: _onSessionExpired),
-    3 => EvaluationPage(onSessionExpired: _onSessionExpired),
-    5 => CampusPage(onExpired: _onSessionExpired),
-    6 => const SettingsPage(),
-    _ => SelectionPage(
+    'table' => CourseTablePage(onSessionExpired: _onSessionExpired),
+    'plan' => PlanPage(onSessionExpired: _onSessionExpired),
+    'evaluation' => EvaluationPage(onSessionExpired: _onSessionExpired),
+    'settings' => const SettingsPage(),
+    'selection' => SelectionPage(
       onSessionExpired: _onSessionExpired,
       onWatchChanged: (running) {
         if (mounted && running != _watching) {
           setState(() {
             _watching = running;
-            _watchFinished = !running && _index != 4;
+            _watchFinished = !running && _index != selection;
           });
         }
       },
+    ),
+    _ => CampusPage(
+      onExpired: _onSessionExpired,
+      service: catalog[index],
+      back: () => _select(0),
     ),
   };
 
@@ -87,8 +98,12 @@ class _ShellPageState extends State<ShellPage> {
     if (index == _index) return;
     setState(() {
       _index = index;
-      if (index == 4) _watchFinished = false;
-      _pages.putIfAbsent(index, () => _buildPage(index));
+      if (index == selection) _watchFinished = false;
+      if (isCampus(index)) {
+        _pages[campusSlot] = _buildPage(index);
+      } else {
+        _pages.putIfAbsent(index, () => _buildPage(index));
+      }
     });
   }
 
@@ -105,10 +120,9 @@ class _ShellPageState extends State<ShellPage> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const AppBackground(),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(insets),
+            padding: const EdgeInsets.fromLTRB(insets, 2, insets, insets),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -123,55 +137,53 @@ class _ShellPageState extends State<ShellPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: compact ? 0 : 6,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: compact
-                              ? MainAxisAlignment.center
-                              : MainAxisAlignment.start,
+                      const SizedBox(height: 2),
+                      Expanded(
+                        child: ListView(
+                          padding: EdgeInsets.zero,
                           children: [
-                            const BrandMark(size: 38),
-                            if (!compact) ...[
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  '智慧西法大',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onSurface,
+                            for (final (index, item)
+                                in catalog.take(settings).indexed) ...[
+                              if (index > 0 && item.$4 != catalog[index - 1].$4)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    16,
+                                    4,
+                                    6,
                                   ),
+                                  child: compact
+                                      ? const SizedBox.shrink()
+                                      : Text(
+                                          item.$4,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
                                 ),
+                              _RailButton(
+                                icon: item.$3,
+                                label: index == selection && _watching
+                                    ? '选课 · 蹲课中'
+                                    : index == selection && _watchFinished
+                                    ? '选课 · 查看结果'
+                                    : item.$2,
+                                compact: compact,
+                                selected: _index == index,
+                                onPressed: () => _select(index),
                               ),
                             ],
                           ],
                         ),
                       ),
-                      const SizedBox(height: 30),
-                      Expanded(
-                        child: ListView(
-                          padding: EdgeInsets.zero,
-                          children: [
-                            for (final (index, (icon, label))
-                                in _destinations.indexed)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: _RailButton(
-                                  icon: icon,
-                                  label: index == 4 && _watching
-                                      ? '选课 · 蹲课中'
-                                      : index == 4 && _watchFinished
-                                      ? '选课 · 查看结果'
-                                      : label,
-                                  compact: compact,
-                                  selected: _index == index,
-                                  onPressed: () => _select(index),
-                                ),
-                              ),
-                          ],
-                        ),
+                      _RailButton(
+                        icon: catalog.last.$3,
+                        label: catalog.last.$2,
+                        compact: compact,
+                        selected: _index == settings,
+                        onPressed: () => _select(settings),
                       ),
                       Container(
                         height: 1,
@@ -222,12 +234,12 @@ class _ShellPageState extends State<ShellPage> {
                               );
                             },
                             child: IndexedStack(
-                              index: _index,
+                              index: slot,
                               sizing: StackFit.expand,
                               children: [
-                                for (var i = 0; i < _destinations.length; i++)
+                                for (var i = 0; i < catalog.length; i++)
                                   TickerMode(
-                                    enabled: i == _index,
+                                    enabled: i == slot,
                                     child: _pages[i] ?? const SizedBox.shrink(),
                                   ),
                               ],
@@ -253,6 +265,7 @@ class _ShellPageState extends State<ShellPage> {
             bottom: 76,
             width: 232,
             child: SoftCard(
+              color: scheme.surface,
               padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -330,14 +343,11 @@ class _RailButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     final content = SizedBox(
-      height: 46,
+      height: 40,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: selected ? scheme.primary.withValues(alpha: .12) : null,
           borderRadius: BorderRadius.circular(14),
-          border: selected
-              ? Border.all(color: scheme.primary.withValues(alpha: .17))
-              : null,
         ),
         child: TextButton(
           onPressed: onPressed,

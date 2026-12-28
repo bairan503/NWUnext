@@ -5,6 +5,19 @@ import '../api/nwu_api.dart';
 import 'widgets.dart';
 
 final appearance = Appearance();
+const wallpapers = [
+  '默认渐变',
+  '校门晨光',
+  '冬雪',
+  '校园一隅',
+  '绿荫',
+  '钟楼',
+  '银杏',
+  '林间光影',
+  '金色大道',
+  '秋日林荫',
+  '弯径',
+];
 
 class Appearance extends ChangeNotifier {
   static const colors = [
@@ -23,7 +36,7 @@ class Appearance extends ChangeNotifier {
       final data = await api.invoke('appearance');
       accent = (data['accent'] as int? ?? 0).clamp(0, 5);
       mode = (data['mode'] as int? ?? 0).clamp(0, 2);
-      wall = (data['wall'] as int? ?? 0).clamp(0, 4);
+      wall = (data['wall'] as int? ?? 0).clamp(0, wallpapers.length - 1);
       notifyListeners();
     } catch (_) {
       issue = '未读取到本机偏好，已使用默认外观';
@@ -58,7 +71,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  String message = '当前版本 0.2.1';
+  String message = '当前版本 0.2.2';
   bool checking = false;
   Future<void> check() async {
     setState(() {
@@ -84,7 +97,8 @@ class _SettingsPageState extends State<SettingsPage> {
       final scheme = Theme.of(context).colorScheme;
       Widget section(String title, Widget child) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: GlassPanel(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -172,9 +186,9 @@ class _SettingsPageState extends State<SettingsPage> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (int i = 0; i <= 4; i++)
+                for (int i = 0; i < wallpapers.length; i++)
                   Semantics(
-                    label: i == 0 ? '默认渐变' : '校园壁纸 $i',
+                    label: wallpapers[i],
                     button: true,
                     selected: i == a.wall,
                     child: MouseRegion(
@@ -196,7 +210,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               width: 3,
                               color: a.wall == i
                                   ? scheme.primary
-                                  : scheme.outlineVariant,
+                                  : const Color(0x00000000),
                             ),
                             image: i == 0
                                 ? null
